@@ -15,6 +15,7 @@
     if (t === 'blocos' || t === 'codigo') ultimo = t;
     if (t === 'blocos') setTimeout(function () { Blockly.svgResize(ws); }, 30);
     if (t === 'cena') Editor.draw();
+    if (t !== 'jogo') $('jogo').srcdoc = '';
     salvarLogo();
   }
 
@@ -52,7 +53,7 @@
           var own = build({ codigo: o.codigo, ultimo: o.ultimo, blocos: o.blocos || { blocks: { languageVersion: 0, blocks: [] } } }, 'Objeto ' + o.name);
           js += '\nG.owner=G.obj("' + o.name + '");(function(self){\n' + own + '\n})(G.owner);G.owner=null;';
         }
-        return { name: o.name, shape: o.shape, color: o.color, x: o.x, y: o.y, w: o.w, h: o.h, img: o.img, solid: o.solid, physics: o.physics };
+        return { name: o.name, shape: o.shape, color: o.color, x: o.x, y: o.y, w: o.w, h: o.h, img: o.img, solid: o.solid, physics: o.physics, fixed: o.fixed };
       });
       return { name: s.name, objs: objs, js: js };
     });
@@ -111,5 +112,5 @@
     Editor.init({ save: salvar, open: abrir });
     abrir();
   }
-  iniciar();
+  Projects.load(iniciar);
 })();

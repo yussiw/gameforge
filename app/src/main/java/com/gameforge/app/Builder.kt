@@ -16,7 +16,7 @@ object Builder {
     fun exe(ctx: Context, cfg: JSONObject, html: String): ByteArray =
         ctx.assets.open("player.exe").readBytes() + "\n__CATSCRIPT__\n$cfg\n$html".toByteArray()
 
-    fun apk(ctx: Context, cfg: JSONObject, html: String, icon: ByteArray): ByteArray {
+    fun apk(ctx: Context, cfg: JSONObject, html: String, icon: ByteArray, ks: ByteArray?, pass: String): ByteArray {
         val raw = File(ctx.cacheDir, "raw.apk")
         val signed = File(ctx.cacheDir, "game.apk")
         var count = 0L
@@ -38,7 +38,7 @@ object Builder {
             put(zip, "assets/index.html", html.toByteArray(), count)
             put(zip, "assets/orientation", cfg.getString("orientation").toByteArray(), count)
         }
-        sign(raw, signed)
+        sign(raw, signed, ks, pass)
         return signed.readBytes()
     }
 
@@ -119,7 +119,13 @@ object Builder {
         return r.array()
     }
 
-    private fun sign(input: File, output: File) {
+    private fun sign(input: File, output: File, ks: ByteArray?, pass: String) {
+        if (ks != null) {
+            val own = KeyStore.getInstance("PKCS12").apply { load(ks.inputStream(), pass.toCharArray()) }
+            val alias = own.aliases().toList().first { own.isKeyEntry(it) }
+            apkSign(input, output, own.getKey(alias, pass.toCharArray()) as PrivateKey, own.getCertificate(alias) as X509Certificate)
+            return
+        }
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         if (!store.containsAlias("games")) {
             val gen = KeyPairGenerator.getInstance("RSA", "AndroidKeyStore")
@@ -129,8 +135,11 @@ object Builder {
                 .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1).build())
             gen.generateKeyPair()
         }
-        val signer = ApkSigner.SignerConfig.Builder("game", store.getKey("games", null) as PrivateKey,
-            listOf(store.getCertificate("games") as X509Certificate)).build()
+        apkSign(input, output, store.getKey("games", null) as PrivateKey, store.getCertificate("games") as X509Certificate)
+    }
+
+    private fun apkSign(input: File, output: File, key: PrivateKey, cert: X509Certificate) {
+        val signer = ApkSigner.SignerConfig.Builder("game", key, listOf(cert)).build()
         ApkSigner.Builder(listOf(signer)).setInputApk(input).setOutputApk(output)
             .setMinSdkVersion(24).setV1SigningEnabled(false).build().sign()
     }

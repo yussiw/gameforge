@@ -109,6 +109,29 @@
     extra('f_snd', 'tocar o som %1', [['S', 'pulo']], 'play sound $S'),
     extra('f_global', 'variável entre cenas %1 = %2', [['N', 'pontos'], ['V', '0']], 'global $N = $V')
   ];
+  function campo(n, t) { return { type: 'field_input', name: n, text: t }; }
+  def([
+    Object.assign({ type: 'f_click', message0: 'quando clicar em %1 %2', args0: [campo('N', 'self'), { type: 'input_statement', name: 'DO' }], colour: 260 }, ST),
+    Object.assign({ type: 'f_recv', message0: 'quando receber %1 %2', args0: [campo('M', 'pular'), { type: 'input_statement', name: 'DO' }], colour: 260 }, ST),
+    { type: 'f_pressed', message0: '%1 está pressionado', args0: [campo('N', 'self')], output: null, colour: 260 }
+  ]);
+  G.f_click = function (b) { return 'when ' + fv(b, 'N') + ' is clicked:\n' + s(b, 'DO'); };
+  G.f_recv = function (b) { return 'when received ' + fv(b, 'M') + ':\n' + s(b, 'DO'); };
+  G.f_pressed = function (b) { return [fv(b, 'N') + ' is pressed', 0]; };
+  MIDIA.push(bl('f_click'), bl('f_pressed'), extra('f_send', 'enviar %1', [['M', 'pular']], 'send $M'), bl('f_recv'));
+  function abre(type, msg, ini, code) {
+    def([Object.assign({ type: type, message0: msg + ' %2', args0: [campo('A', ini), { type: 'input_statement', name: 'DO' }], colour: 290 }, ST)]);
+    G[type] = function (b) { return code.replace('$', fv(b, 'A')) + ':\n' + s(b, 'DO'); };
+    return bl(type);
+  }
+  def([{ type: 'f_mtime', message0: 'tempo da música', output: null, colour: 290 }]);
+  G.f_mtime = function () { return ['music time', 0]; };
+  MIDIA.push(abre('f_every', 'a cada %1 segundos', '1', 'every $ seconds'), abre('f_after', 'depois de %1 segundos', '3', 'after $ seconds'),
+    abre('f_each', 'para cada clone de %1', 'nota', 'for each $'),
+    extra('f_clone', 'clonar %1 em x %2 y %3', [['N', 'nota'], ['X', '100'], ['Y', '0']], 'clone $N at $X, $Y'),
+    extra('f_hide', 'esconder %1', [['N', 'self']], 'hide $N'), extra('f_show', 'mostrar %1', [['N', 'self']], 'show $N'),
+    extra('f_music', 'tocar música %1', [['M', 'musica']], 'play music $M'), extra('f_loop', 'repetir música %1', [['M', 'musica']], 'loop music $M'),
+    extra('f_stop', 'parar música', [], 'stop music'), bl('f_mtime'));
   function num(n) { return { shadow: { type: 'f_num', fields: { N: n } } }; }
   function bl(type, inputs) { return { kind: 'block', type: type, inputs: inputs }; }
   function cat(name, colour, items) { return { kind: 'category', name: name, colour: colour, contents: items }; }
@@ -124,12 +147,16 @@
       cat('Valores', '230', [bl('f_num'), bl('f_str'), bl('f_op', { A: num(1), B: num(1) }), bl('f_nao'), bl('f_sortear', { A: num(0), B: num(10) })]),
       cat('Texto', '160', [bl('f_texto', { T: { shadow: { type: 'f_str', fields: { S: 'Olá!' } } }, X: num(10), Y: num(30) })])
     ] },
-    exemplo: { blocks: { languageVersion: 0, blocks: [{ type: 'f_fundo', x: 20, y: 20, fields: { COR: 'preto' }, next: { block: { type: 'f_criar',
-      fields: { NOME: 'jogador', FORMA: 'quadrado', COR: 'azul', TAM: 40 },
-      inputs: { X: { block: { type: 'f_num', fields: { N: 160 } } }, Y: { block: { type: 'f_num', fields: { N: 560 } } } },
-      next: { block: { type: 'f_sempre', inputs: { DO: { block: { type: 'f_se', inputs: {
-        COND: { block: { type: 'f_tecla', fields: { T: 'direita' } } },
-        DO: { block: { type: 'f_mover', fields: { NOME: 'jogador' }, inputs: { DX: { block: { type: 'f_num', fields: { N: 5 } } }, DY: { block: { type: 'f_num', fields: { N: 0 } } } } } } } } } } } } } } }] } }
+    exemplo: (function () {
+      function n(v) { return { block: { type: 'f_num', fields: { N: v } } }; }
+      function se(tecla, dx, next) {
+        return { type: 'f_se', inputs: { COND: { block: { type: 'f_tecla', fields: { T: tecla } } },
+          DO: { block: { type: 'f_mover', fields: { NOME: 'jogador' }, inputs: { DX: n(dx), DY: n(0) } } } }, next: next && { block: next } };
+      }
+      return { blocks: { languageVersion: 0, blocks: [{ type: 'f_fundo', x: 20, y: 20, fields: { COR: 'preto' }, next: { block: { type: 'f_criar',
+        fields: { NOME: 'jogador', FORMA: 'quadrado', COR: 'azul', TAM: 40 }, inputs: { X: n(160), Y: n(560) },
+        next: { block: { type: 'f_sempre', inputs: { DO: { block: se('esquerda', -5, se('direita', 5)) } } } } } } }] } };
+    })()
   };
 })();
 if (typeof module !== 'undefined') module.exports = window.ForgeBlocks;

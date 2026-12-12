@@ -28,13 +28,31 @@ function __engine(CFG) {
   G.scene = function (name, list, f) { scenes[name] = { list: list, f: f }; };
   function load(name) {
     var sc = scenes[name]; if (!sc) { err('Cena não existe: ' + name); return; }
-    sprites = []; loops = []; taps = []; fixed = []; frameTexts = []; objs = {}; cam = { x: 0, y: 0, follow: null }; bg = '#000';
+    sprites = []; loops = []; taps = []; fixed = []; frameTexts = []; objs = {}; clicks = []; msgs = {}; timers = []; cam = { x: 0, y: 0, follow: null }; bg = '#000';
     sc.list.forEach(function (d) {
       var s = G.create(d.shape, d.color, d.w, d.x, d.y);
-      s.h = d.h; s.img = d.img; s.solido = d.solid; s.fisica = d.physics; objs[d.name] = s;
+      s.h = d.h; s.img = d.img; s.solido = d.solid; s.fisica = d.physics; s.fixo = d.fixed; objs[d.name] = s;
     });
     try { sc.f(); } catch (x) { err(x); halt = true; }
   }
+  var clicks = [], msgs = {};
+  function hit(s, p) {
+    var x = p.x + (s.fixo ? 0 : cam.x), y = p.y + (s.fixo ? 0 : cam.y);
+    return s.vivo && !s.oculto && x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h;
+  }
+  window.pressed = function (s) { for (var k in pts) if (!pts[k].button && hit(s, pts[k])) return true; return false; };
+  G.onClick = function (s, f) { clicks.push({ s: s, f: owned(f) }); };
+  G.on = function (n, f) { (msgs[n] = msgs[n] || []).push(owned(f)); };
+  G.send = function (n) { (msgs[n] || []).forEach(function (f) { f(); }); };
+  var timers = [], track = null, last = performance.now();
+  G.every = function (t, f) { timers.push({ left: t, every: Math.max(0.02, t), f: owned(f) }); };
+  G.after = function (t, f) { timers.push({ left: t, f: owned(f) }); };
+  G.music = function (n, loop) { G.stopMusic(); if (!A[n]) return err('Música não existe: ' + n); track = new Audio(A[n].data); track.loop = loop; track.play().catch(function () {}); };
+  G.stopMusic = function () { if (track) track.pause(); track = null; };
+  window.musicTime = function () { return track ? track.currentTime : 0; };
+  G.hide = function (s, v) { s.oculto = v; };
+  G.clone = function (s, x, y) { sprites.push(Object.assign({}, s, { x: x, y: y, vx: 0, vy: 0, vivo: true, oculto: false, anim: null, src: s })); };
+  G.each = function (s, f) { sprites.filter(function (c) { return c.src === s && c.vivo; }).forEach(f); };
   G.obj = function (n) { return objs[n]; };
   G.goto = function (n) { next = n; };
   G.follow = function (s) { cam.follow = s; };
@@ -85,11 +103,13 @@ function __engine(CFG) {
     pts[ev.pointerId] = { key: k, button: !!k };
     if (k) return sync();
     pos(ev); touch.down = true; lifted = false;
+    var pt = pts[ev.pointerId]; pt.x = touch.x; pt.y = touch.y;
+    clicks.forEach(function (c) { if (hit(c.s, pt)) try { c.f(); } catch (x) { err(x); halt = true; } });
     for (var i = 0; i < taps.length; i++) { try { taps[i](); } catch (x) { err(x); halt = true; } }
   });
   document.addEventListener('pointermove', function (ev) {
     var p = pts[ev.pointerId]; if (!p) return;
-    if (p.button) { p.key = btn(ev); sync(); } else pos(ev);
+    if (p.button) { p.key = btn(ev); sync(); } else { pos(ev); p.x = touch.x; p.y = touch.y; }
   });
   function up(ev) {
     delete pts[ev.pointerId]; sync();
@@ -125,13 +145,15 @@ function __engine(CFG) {
     if (f && f.vivo) { cam.x = f.x + f.w / 2 - cv.width / 2; cam.y = Math.min(0, f.y + f.h / 2 - cv.height / 2); }
     cx.save(); cx.translate(-Math.round(cam.x), -Math.round(cam.y));
     for (var i = 0; i < sprites.length; i++) {
-      var s = sprites[i]; if (!s.vivo) continue;
+      var s = sprites[i]; if (!s.vivo || s.oculto) continue;
+      cx.save(); if (s.fixo) cx.translate(Math.round(cam.x), Math.round(cam.y));
       var n = s.img;
       if (s.anim) n = s.anim.f[Math.floor((performance.now() - s.anim.t) / 1000 * s.anim.fps) % s.anim.f.length];
-      if (media[n] && media[n].complete && media[n].width) { cx.drawImage(media[n], s.x, s.y, s.w, s.h); continue; }
+      if (media[n] && media[n].complete && media[n].width) { cx.drawImage(media[n], s.x, s.y, s.w, s.h); cx.restore(); continue; }
       cx.fillStyle = s.cor;
       if (s.forma === 'circulo') { cx.beginPath(); cx.arc(s.x + s.w / 2, s.y + s.h / 2, s.w / 2, 0, Math.PI * 2); cx.fill(); }
       else cx.fillRect(s.x, s.y, s.w, s.h);
+      cx.restore();
     }
     cx.restore();
     cx.fillStyle = '#fff'; cx.font = '20px sans-serif'; cx.textBaseline = 'top'; cx.textAlign = 'left';
@@ -147,9 +169,16 @@ function __engine(CFG) {
   }
 
   function frame() {
+    var now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (over && track) G.stopMusic();
     if (!over && !halt) {
       inLoop = true;
       for (var i = 0; i < loops.length; i++) { try { loops[i](); } catch (e) { err(e); halt = true; break; } }
+      timers.slice().forEach(function (t) {
+        t.left -= dt; if (t.left > 0 || t.done) return;
+        if (t.every) t.left += t.every; else t.done = true;
+        try { t.f(); } catch (x) { err(x); halt = true; }
+      });
       inLoop = false;
       if (lifted) { touch.down = false; lifted = false; }
       physics();
@@ -167,10 +196,11 @@ function gamePage(game, cfg) {
     var decl = s.objs.map(function (o) { return 'var ' + o.name + '=G.obj("' + o.name + '");'; }).join('');
     return 'G.scene(' + JSON.stringify(s.name) + ',' + JSON.stringify(s.objs) + ',function(){' + decl + '\n' + s.js + '\n});';
   }).join('\n') + '\nG.start(' + JSON.stringify(game.scenes[0].name) + ');';
+  function b(k, t) { return js.indexOf('key("' + k + '")') < 0 ? '' : '<b data-k="' + k + '">' + t + '</b>'; }
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">' +
     '<style>*{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}html,body{margin:0;height:100%;background:#000;overflow:hidden}' +
     '#ctl{position:fixed;left:10px;right:10px;bottom:10px;display:' + (cfg.buttons ? 'flex' : 'none') + ';justify-content:space-between;pointer-events:none}' +
     '#ctl div{display:flex;gap:8px}#ctl b{pointer-events:auto;width:56px;height:56px;border-radius:50%;background:#fff3;color:#fff;font:22px sans-serif;display:flex;align-items:center;justify-content:center}</style></head><body>' +
-    '<canvas id="c"></canvas><div id="ctl"><div><b data-k="left">◀</b><b data-k="right">▶</b></div><div><b data-k="up">▲</b><b data-k="down">▼</b><b data-k="space">●</b></div></div>' +
+    '<canvas id="c"></canvas><div id="ctl"><div>' + b('left', '◀') + b('right', '▶') + '</div><div>' + b('up', '▲') + b('down', '▼') + b('space', '●') + '</div></div>' +
     '<script>(' + __engine + ')(' + JSON.stringify({ w: cfg.w, h: cfg.h, scale: cfg.scale, assets: game.assets }).replace(/</g, '\\u003c') + ');<\/script><script>' + js.replace(/<\/script/gi, '<\\/script') + '<\/script></body></html>';
 }

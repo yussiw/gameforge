@@ -10,7 +10,23 @@ var Projects = (function () {
     db = { current: p.id, list: [p] };
   }
   function current() { return db.list.filter(function (p) { return p.id === db.current; })[0] || db.list[0]; }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { alert('Sem espaço para salvar!'); } }
+  // IndexedDB: aguenta músicas e imagens grandes
+  var idb = null;
+  function save() {
+    if (!idb) return;
+    var t = idb.transaction('kv', 'readwrite'); t.objectStore('kv').put(db, 'db');
+    t.onabort = function () { alert('Sem espaço para salvar!'); };
+  }
+  function load(cb) {
+    var r = indexedDB.open('gameforge', 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
+    r.onerror = function () { alert('Não consegui abrir o armazenamento.'); };
+    r.onsuccess = function () {
+      idb = r.result;
+      var g = idb.transaction('kv').objectStore('kv').get('db');
+      g.onsuccess = function () { if (g.result) db = g.result; cb(); };
+    };
+  }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;'); }
   var box = function () { return document.getElementById('modal'); };
   function close() { box().className = ''; }
@@ -66,19 +82,24 @@ var Projects = (function () {
 
   function compile(r) {
     if (r.erros.length) return alert(r.erros.join('\n'));
-    form('Compilar', '<p>Escolha a plataforma:</p><button id="android">Android (APK)</button><button id="win">Windows (EXE)</button>', function (read) {
+    form('Compilar', '<label>Keystore .p12 para Android (vazio = debug)<input id="ks" type="file"></label><label>Senha da keystore<input id="kspass" type="password"></label><p>Escolha a plataforma:</p><button id="android">Android (APK)</button><button id="win">Windows (EXE)</button>', function (read) {
       function build(platform) {
         read(); var c = current().cfg;
         if (!window.Android) return alert('Compilar só funciona no app Android.');
         if (!/^[a-z]\w*(\.[a-z]\w*)+$/i.test(c.pkg)) return alert('ID do pacote inválido. Exemplo: com.gato.jogo');
         var icon = c.icon || png();
         var html = gamePage(r, c).replace('<head>', function () { return '<head><title>' + esc(c.name) + '</title><link rel="icon" href="' + icon + '">'; });
-        Android.build(platform, JSON.stringify(c), html, icon.split(',')[1]);
-        close(); alert('Compilando… escolha onde salvar quando a janela abrir.');
+        var file = document.getElementById('ks').files[0], pass = document.getElementById('kspass').value;
+        function go(ks) {
+          Android.build(platform, JSON.stringify(c), html, icon.split(',')[1], ks, pass);
+          close(); alert('Compilando… escolha onde salvar quando a janela abrir.');
+        }
+        if (!file || platform !== 'android') return go('');
+        var r = new FileReader(); r.onload = function () { go(r.result.split(',')[1]); }; r.readAsDataURL(file);
       }
       on('#android', function () { build('android'); });
       on('#win', function () { build('windows'); });
     });
   }
-  return { current: current, save: save, menu: menu, compile: compile };
+  return { load: load, current: current, save: save, menu: menu, compile: compile };
 })();

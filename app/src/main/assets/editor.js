@@ -93,7 +93,7 @@ var Editor = (function () {
   function importFile(file) {
     if (!file) return;
     var p = proj(), type = file.type.indexOf('audio') === 0 ? 'snd' : 'img', r = new FileReader();
-    if (type === 'snd' && file.size > 700000) return alert('Som muito grande (máximo 700 KB).');
+    if (type === 'snd' && file.size > 8e6) return alert('Áudio muito grande (máximo 8 MB).');
     function keep(data) {
       p.assets.push({ name: unique(clean(file.name.replace(/\.[^.]*$/, '')) || 'asset', p.assets), type: type, data: data });
       refresh();
@@ -124,7 +124,7 @@ var Editor = (function () {
       };
     }
     field('name', 'Nome', 'text'); field('w', 'Larg.', 'number'); field('h', 'Alt.', 'number'); field('color', 'Cor', 'color');
-    field('solid', 'Sólido', 'checkbox'); field('physics', 'Física', 'checkbox');
+    field('solid', 'Sólido', 'checkbox'); field('physics', 'Física', 'checkbox'); field('fixed', 'Fixo na tela', 'checkbox');
     var s = el('select', '', null, i);
     [''].concat(proj().assets.filter(function (a) { return a.type === 'img'; }).map(function (a) { return a.name; })).forEach(function (n) { el('option', n || 'sem imagem', null, s).value = n; });
     s.value = sel.img; s.onchange = function () { sel.img = s.value; app.save(); draw(); };

@@ -9,8 +9,14 @@ android {
         applicationId = "com.gameforge.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "0.1"
+    }
+    signingConfigs.getByName("debug") {
+        System.getenv("KEYSTORE_PASS")?.let {
+            storeFile = file("release.p12"); storeType = "pkcs12"
+            storePassword = it; keyAlias = "gameforge"; keyPassword = it
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

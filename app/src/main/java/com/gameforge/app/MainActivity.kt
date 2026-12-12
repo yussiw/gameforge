@@ -16,6 +16,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val web = WebView(this)
         web.settings.javaScriptEnabled = true
+        web.settings.mediaPlaybackRequiresUserGesture = false
         web.settings.domStorageEnabled = true
         // Necessário para confirm/alert e para escolher o ícone
         web.webChromeClient = object : WebChromeClient() {
@@ -28,12 +29,13 @@ class MainActivity : Activity() {
         }
         web.addJavascriptInterface(object {
             @JavascriptInterface
-            fun build(platform: String, json: String, html: String, icon: String) {
+            fun build(platform: String, json: String, html: String, icon: String, ks: String, pass: String) {
                 Thread {
                     try {
                         val cfg = org.json.JSONObject(json)
                         val apk = platform == "android"
-                        pending = if (apk) Builder.apk(this@MainActivity, cfg, html, Base64.decode(icon, Base64.DEFAULT))
+                        pending = if (apk) Builder.apk(this@MainActivity, cfg, html, Base64.decode(icon, Base64.DEFAULT),
+                                if (ks.isEmpty()) null else Base64.decode(ks, Base64.DEFAULT), pass)
                             else Builder.exe(this@MainActivity, cfg, html)
                         val file = cfg.getString("name").replace(Regex("[\\\\/:*?\"<>|]"), "_") + if (apk) ".apk" else ".exe"
                         runOnUiThread {

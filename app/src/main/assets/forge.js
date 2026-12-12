@@ -23,6 +23,8 @@ var Forge = (function () {
     return s.split(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/).map(function (p, i) {
       if (i % 2) return p;
       return p
+        .replace(/\bmusic time\b/g, 'musicTime()')
+        .replace(/\b(\w+) is pressed\b/g, 'pressed($1)')
         .replace(/\bkey (\w+)/g, 'key("$1")')
         .replace(/\b(\w+) touches (\w+)/g, 'touches($1,$2)')
         .replace(/\band\b/g, '&&').replace(/\bor\b/g, '||').replace(/\bnot\b/g, '!')
@@ -45,6 +47,10 @@ var Forge = (function () {
       var m, a, js = null, c = '}';
       if (open) {
         if (b === 'forever') { js = 'G.forever(function(){'; c = '});'; }
+        else if ((m = b.match(/^when (\w+) is clicked$/))) { js = 'G.onClick(' + m[1] + ',function(){'; c = '});'; }
+        else if ((m = b.match(/^when received (\w+)$/))) { js = 'G.on("' + m[1] + '",function(){'; c = '});'; }
+        else if ((m = b.match(/^(every|after) +(.+) +seconds?$/))) { js = 'G.' + m[1] + '(' + expr(m[2]) + ',function(){'; c = '});'; }
+        else if ((m = b.match(/^for each (\w+)$/))) { js = 'G.each(' + m[1] + ',function(self){'; c = '});'; }
         else if (b === 'when touched') { js = 'G.onTouch(function(){'; c = '});'; }
         else if ((m = b.match(/^if +(.+)$/))) js = 'if (' + expr(m[1]) + ') {';
         else if (b === 'else') js = 'else {';
@@ -75,6 +81,11 @@ var Forge = (function () {
       else if ((m = t.match(/^image (\w+) +(\w+)$/))) js = 'G.image(' + m[1] + ',"' + m[2] + '");';
       else if ((m = t.match(/^animate (\w+) +(.+) +at +(\d+)$/))) js = 'G.animate(' + m[1] + ',' + JSON.stringify(args(m[2])) + ',' + m[3] + ');';
       else if ((m = t.match(/^global (\w+) *= *(.+)$/))) js = 'if (window.' + m[1] + ' === undefined) window.' + m[1] + ' = ' + expr(m[2]) + ';';
+      else if ((m = t.match(/^send (\w+)$/))) js = 'G.send("' + m[1] + '");';
+      else if ((m = t.match(/^(play|loop) music (\w+)$/))) js = 'G.music("' + m[2] + '",' + (m[1] === 'loop') + ');';
+      else if (t === 'stop music') js = 'G.stopMusic();';
+      else if ((m = t.match(/^(hide|show) (\w+)$/))) js = 'G.hide(' + m[2] + ',' + (m[1] === 'hide') + ');';
+      else if ((m = t.match(/^clone (\w+) +at +(.+)$/))) { a = args(m[2]); js = 'G.clone(' + m[1] + ',' + expr(a[0]) + ',' + expr(a[1] || '0') + ');'; }
       else if (t === 'play sound') js = 'G.sound();';
       else if (t === 'game over') js = 'G.over();';
       else if ((m = t.match(/^buttons (yes|no)$/))) js = 'G.buttons(' + (m[1] === 'yes') + ');';
