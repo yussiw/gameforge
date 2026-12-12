@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GameForge</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#12141a;color:#e8e8e8;font-family:system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh}
+#top{display:flex;gap:6px;padding:6px;background:#1c1f28}
+.tab{flex:1;padding:11px 4px;border:0;border-radius:8px;background:#2a2e3b;color:#cfd3e0;font-size:15px}
+.tab.on{background:#4c8bf5;color:#fff}
+#rodar{flex:0 0 56px;padding:11px 0;border:0;border-radius:8px;background:#2ecc71;color:#06260f;font-size:18px;font-weight:700}
+.view{display:none;flex:1;position:relative;min-height:0}
+.view.on{display:flex;flex-direction:column}
+#bw{position:absolute;inset:0}
+#cbar,#snip{display:flex;gap:6px;padding:6px;overflow-x:auto;background:#181b23;flex:0 0 auto}
+#cbar button,#snip button{flex:0 0 auto;padding:9px 12px;border:0;border-radius:8px;background:#2a2e3b;color:#e8e8e8;font-size:14px}
+#codigo{flex:1;min-height:0;width:100%;border:0;padding:10px;background:#0e1015;color:#a8ffd0;font:14px/1.45 ui-monospace,monospace;resize:none;outline:none;tab-size:2;white-space:pre}
+#ajudaBox{display:none;max-height:45%;overflow:auto;padding:10px 12px;background:#1c1f28;font-size:13px;line-height:1.5}
+#ajudaBox.on{display:block}
+#ajudaBox code{color:#ffd479}
+#ajudaBox p{margin:4px 0}
+#err{display:none;padding:8px 10px;background:#7a1f1f;color:#fff;font-size:13px;white-space:pre-wrap}
+#err.on{display:block}
+#jogo{flex:1;width:100%;border:0;background:#000;min-height:0}
+</style></head><body>
+<div id="top">
+  <button class="tab on" data-t="blocos">Blocos</button>
+  <button class="tab" data-t="codigo">Código</button>
+  <button class="tab" data-t="jogo">Jogo</button>
+  <button id="rodar">▶</button>
+</div>
+<div id="v-blocos" class="view on"><div id="bw"></div></div>
+<div id="v-codigo" class="view">
+  <div id="cbar">
+    <button id="doBlocos">Copiar código dos blocos</button>
+    <button id="ajuda">? Ajuda</button>
+  </div>
+  <div id="ajudaBox">
+    <p><b>Como escrever:</b> uma coisa por linha. Linhas que terminam com <code>:</code> abrem um bloco, e o que está dentro fica 2 espaços para a direita.</p>
+    <p><code>fundo azul</code> · <code>tela 360, 640</code> · <code>gravidade 0.6</code></p>
+    <p><code>criar jogador: quadrado azul 40 em 160, 500</code> (ou <code>circulo</code>)</p>
+    <p><code>variavel pontos = 0</code> · <code>pontos = pontos + 1</code></p>
+    <p><code>sempre:</code> roda o tempo todo · <code>quando tocar:</code> roda ao tocar na tela</p>
+    <p><code>se tecla esquerda:</code> (esquerda, direita, cima, baixo, espaco) · <code>senao:</code> · <code>repetir 5 vezes:</code></p>
+    <p><code>se jogador toca moeda:</code> · <code>toque.x</code> <code>toque.y</code> <code>toque.ativo</code></p>
+    <p><code>mover jogador 5, 0</code> · <code>jogador.x = 100</code> · <code>apagar moeda</code></p>
+    <p><code>jogador tem fisica</code> · <code>chao e solido</code> · <code>pular jogador 12</code></p>
+    <p><code>texto "Pontos: " + pontos em 10, 30</code> · <code>tocar som</code> · <code>fim de jogo</code></p>
+    <p><code>e</code> <code>ou</code> <code>nao</code> · <code>sortear(1, 10)</code> · <code>largura</code> <code>altura</code></p>
+    <p>Sem acentos nos nomes. Comentário: <code>// texto</code>. Precisa de JavaScript puro? Use <code>js:</code> e escreva abaixo.</p>
+  </div>
+  <textarea id="codigo" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+  <div id="snip"></div>
+</div>
+<div id="v-jogo" class="view"><div id="err"></div><iframe id="jogo"></iframe></div>
+<script src="blockly/blockly_compressed.js"></script>
+<script src="blockly/msg/pt.js"></script>
+<script src="forge.js"></script>
+<script src="engine.js"></script>
+<script src="blocks.js"></script>
+<script src="app.js"></script>
+</body></html>
