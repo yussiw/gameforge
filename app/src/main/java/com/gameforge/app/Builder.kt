@@ -18,7 +18,7 @@ object Builder {
 
     fun apk(ctx: Context, cfg: JSONObject, html: String, icon: ByteArray): ByteArray {
         val raw = File(ctx.cacheDir, "raw.apk")
-        val out = File(ctx.cacheDir, "game.apk")
+        val signed = File(ctx.cacheDir, "game.apk")
         var count = 0L
         val counter = object : FilterOutputStream(raw.outputStream().buffered()) {
             override fun write(b: Int) { out.write(b); count++ }
@@ -38,8 +38,8 @@ object Builder {
             put(zip, "assets/index.html", html.toByteArray(), count)
             put(zip, "assets/orientation", cfg.getString("orientation").toByteArray(), count)
         }
-        sign(raw, out)
-        return out.readBytes()
+        sign(raw, signed)
+        return signed.readBytes()
     }
 
     private fun put(zip: ZipOutputStream, name: String, data: ByteArray, offset: Long) {
