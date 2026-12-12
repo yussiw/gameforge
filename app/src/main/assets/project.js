@@ -82,7 +82,7 @@ var Projects = (function () {
 
   function compile(r) {
     if (r.erros.length) return alert(r.erros.join('\n'));
-    form('Compilar', '<label>Keystore .p12 para Android (vazio = debug)<input id="ks" type="file"></label><label>Senha da keystore<input id="kspass" type="password"></label><p>Escolha a plataforma:</p><button id="android">Android (APK)</button><button id="win">Windows (EXE)</button>', function (read) {
+    form('Compilar', '<label>Keystore .p12 para Android (vazio = debug)<input id="ks" type="file"></label><label>Senha da keystore<input id="kspass" type="password"></label><details><summary>Como criar uma keystore?</summary><p>1. Abra o Termux (instale pelo F-Droid).<br>2. Se ainda não fez, rode <b>termux-setup-storage</b> e aceite.<br>3. Cole o comando abaixo e crie uma senha (não aparece enquanto digita).<br>4. O arquivo <b>meujogo.p12</b> fica em Downloads. Escolha ele acima e digite a senha.</p><textarea readonly rows="8" style="width:100%" onfocus="this.select()">pkg install -y openssl-tool && read -s -p "Senha: " S && export S && echo && openssl req -x509 -newkey rsa:2048 -nodes -days 10000 -subj "/CN=MeuJogo" -keyout ~/k.pem -out ~/c.pem && openssl pkcs12 -export -inkey ~/k.pem -in ~/c.pem -name jogo -out ~/storage/downloads/meujogo.p12 -passout env:S -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1; rm -f ~/k.pem ~/c.pem; unset S</textarea><p>⚠️ Guarde o arquivo e a senha. Sem eles não dá para atualizar o jogo já instalado.</p></details><p>Escolha a plataforma:</p><button id="android">Android (APK)</button><button id="win">Windows (EXE)</button>', function (read) {
       function build(platform) {
         read(); var c = current().cfg;
         if (!window.Android) return alert('Compilar só funciona no app Android.');
