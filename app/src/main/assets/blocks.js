@@ -61,39 +61,54 @@
   function fv(b, n) { return b.getFieldValue(n); }
   var G = F.forBlock;
 
-  G.f_fundo = function (b) { return 'fundo ' + fv(b, 'COR') + '\n'; };
-  G.f_tela = function (b) { return 'tela ' + fv(b, 'L') + ', ' + fv(b, 'A') + '\n'; };
-  G.f_gravidade = function (b) { return 'gravidade ' + fv(b, 'G') + '\n'; };
-  G.f_controles = function (b) { return 'controles ' + fv(b, 'V') + '\n'; };
-  G.f_som = function () { return 'tocar som\n'; };
-  G.f_fim = function () { return 'fim de jogo\n'; };
-  G.f_criar = function (b) { return 'criar ' + fv(b, 'NOME') + ': ' + fv(b, 'FORMA') + ' ' + fv(b, 'COR') + ' ' + fv(b, 'TAM') + ' em ' + v(b, 'X') + ', ' + v(b, 'Y') + '\n'; };
-  G.f_mover = function (b) { return 'mover ' + fv(b, 'NOME') + ' ' + v(b, 'DX') + ', ' + v(b, 'DY') + '\n'; };
-  G.f_fisica = function (b) { return fv(b, 'NOME') + ' ' + fv(b, 'OPC') + '\n'; };
-  G.f_pular = function (b) { return 'pular ' + fv(b, 'NOME') + ' ' + v(b, 'F') + '\n'; };
-  G.f_apagar = function (b) { return 'apagar ' + fv(b, 'NOME') + '\n'; };
+  var EN = {'vermelho':'red','azul':'blue','verde':'green','amarelo':'yellow','laranja':'orange','roxo':'purple','rosa':'pink','branco':'white','preto':'black','cinza':'gray','marrom':'brown','ciano':'cyan','quadrado':'square','circulo':'circle','sim':'yes','nao':'no','e':'and','ou':'or','esquerda':'left','direita':'right','cima':'up','baixo':'down','espaco':'space','ativo':'down','tem fisica':'has physics','e solido':'is solid'};
+  function en(x) { return EN[x] || x; }
+  G.f_fundo = function (b) { return 'background ' + en(fv(b, 'COR')) + '\n'; };
+  G.f_tela = function (b) { return 'screen ' + fv(b, 'L') + ', ' + fv(b, 'A') + '\n'; };
+  G.f_gravidade = function (b) { return 'gravity ' + fv(b, 'G') + '\n'; };
+  G.f_controles = function (b) { return 'buttons ' + en(fv(b, 'V')) + '\n'; };
+  G.f_som = function () { return 'play sound\n'; };
+  G.f_fim = function () { return 'game over\n'; };
+  G.f_criar = function (b) { return 'create ' + fv(b, 'NOME') + ': ' + en(fv(b, 'FORMA')) + ' ' + en(fv(b, 'COR')) + ' ' + fv(b, 'TAM') + ' at ' + v(b, 'X') + ', ' + v(b, 'Y') + '\n'; };
+  G.f_mover = function (b) { return 'move ' + fv(b, 'NOME') + ' ' + v(b, 'DX') + ', ' + v(b, 'DY') + '\n'; };
+  G.f_fisica = function (b) { return fv(b, 'NOME') + ' ' + en(fv(b, 'OPC')) + '\n'; };
+  G.f_pular = function (b) { return 'jump ' + fv(b, 'NOME') + ' ' + v(b, 'F') + '\n'; };
+  G.f_apagar = function (b) { return 'delete ' + fv(b, 'NOME') + '\n'; };
   G.f_setprop = function (b) { return fv(b, 'NOME') + '.' + fv(b, 'P') + ' = ' + v(b, 'V') + '\n'; };
   G.f_prop = function (b) { return [fv(b, 'NOME') + '.' + fv(b, 'P'), 0]; };
-  G.f_sempre = function (b) { return 'sempre:\n' + s(b, 'DO'); };
-  G.f_tocar = function (b) { return 'quando tocar:\n' + s(b, 'DO'); };
+  G.f_sempre = function (b) { return 'forever:\n' + s(b, 'DO'); };
+  G.f_tocar = function (b) { return 'when touched:\n' + s(b, 'DO'); };
   G.f_se = function (b) {
-    var c = 'se ' + v(b, 'COND') + ':\n' + s(b, 'DO'), e = s(b, 'ELSE');
-    return e ? c + 'senao:\n' + e : c;
+    var c = 'if ' + v(b, 'COND') + ':\n' + s(b, 'DO'), e = s(b, 'ELSE');
+    return e ? c + 'else:\n' + e : c;
   };
-  G.f_repetir = function (b) { return 'repetir ' + v(b, 'N') + ' vezes:\n' + s(b, 'DO'); };
-  G.f_var = function (b) { return 'variavel ' + fv(b, 'NOME') + ' = ' + v(b, 'V') + '\n'; };
+  G.f_repetir = function (b) { return 'repeat ' + v(b, 'N') + ' times:\n' + s(b, 'DO'); };
+  G.f_var = function (b) { return 'var ' + fv(b, 'NOME') + ' = ' + v(b, 'V') + '\n'; };
   G.f_set = function (b) { return fv(b, 'NOME') + ' = ' + v(b, 'V') + '\n'; };
   G.f_get = function (b) { return [fv(b, 'NOME'), 0]; };
   G.f_num = function (b) { return [String(fv(b, 'N')), 0]; };
   G.f_str = function (b) { return ['"' + String(fv(b, 'S')).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"', 0]; };
-  G.f_op = function (b) { return ['(' + v(b, 'A') + ' ' + fv(b, 'OP') + ' ' + v(b, 'B') + ')', 0]; };
-  G.f_nao = function (b) { return ['nao (' + v(b, 'A') + ')', 0]; };
+  G.f_op = function (b) { return ['(' + v(b, 'A') + ' ' + en(fv(b, 'OP')) + ' ' + v(b, 'B') + ')', 0]; };
+  G.f_nao = function (b) { return ['not (' + v(b, 'A') + ')', 0]; };
   G.f_sortear = function (b) { return ['sortear(' + v(b, 'A') + ', ' + v(b, 'B') + ')', 0]; };
-  G.f_tecla = function (b) { return ['tecla ' + fv(b, 'T'), 0]; };
-  G.f_toca = function (b) { return ['(' + fv(b, 'A') + ' toca ' + fv(b, 'B') + ')', 0]; };
-  G.f_toque = function (b) { return ['toque.' + fv(b, 'P'), 0]; };
-  G.f_texto = function (b) { return 'texto ' + v(b, 'T') + ' em ' + v(b, 'X') + ', ' + v(b, 'Y') + '\n'; };
+  G.f_tecla = function (b) { return ['key ' + en(fv(b, 'T')), 0]; };
+  G.f_toca = function (b) { return ['(' + fv(b, 'A') + ' touches ' + fv(b, 'B') + ')', 0]; };
+  G.f_toque = function (b) { return ['touch.' + en(fv(b, 'P')), 0]; };
+  G.f_texto = function (b) { return 'text ' + v(b, 'T') + ' at ' + v(b, 'X') + ', ' + v(b, 'Y') + '\n'; };
 
+  function extra(type, msg, fields, code) {
+    def([Object.assign({ type: type, message0: msg, args0: fields.map(function (x) { return { type: 'field_input', name: x[0], text: x[1] }; }), colour: 260 }, ST)]);
+    G[type] = function (b) { return code.replace(/\$(\w+)/g, function (_, k) { return fv(b, k); }) + '\n'; };
+    return bl(type);
+  }
+  var MIDIA = [
+    extra('f_goto', 'ir para a cena %1', [['C', 'fase2']], 'go to scene $C'),
+    extra('f_follow', 'câmera segue %1', [['N', 'jogador']], 'camera follows $N'),
+    extra('f_image', 'imagem de %1 = %2', [['N', 'jogador'], ['I', 'heroi']], 'image $N $I'),
+    extra('f_animate', 'animar %1 com %2 a %3 quadros/s', [['N', 'jogador'], ['L', 'andar1, andar2'], ['F', '8']], 'animate $N $L at $F'),
+    extra('f_snd', 'tocar o som %1', [['S', 'pulo']], 'play sound $S'),
+    extra('f_global', 'variável entre cenas %1 = %2', [['N', 'pontos'], ['V', '0']], 'global $N = $V')
+  ];
   function num(n) { return { shadow: { type: 'f_num', fields: { N: n } } }; }
   function bl(type, inputs) { return { kind: 'block', type: type, inputs: inputs }; }
   function cat(name, colour, items) { return { kind: 'category', name: name, colour: colour, contents: items }; }
@@ -101,6 +116,7 @@
     gen: F,
     toolbox: { kind: 'categoryToolbox', contents: [
       cat('Jogo', '210', [bl('f_fundo'), bl('f_tela'), bl('f_gravidade'), bl('f_controles'), bl('f_som'), bl('f_fim')]),
+      cat('Cenas e mídia', '260', MIDIA),
       cat('Objetos', '20', [bl('f_criar', { X: num(160), Y: num(300) }), bl('f_mover', { DX: num(5), DY: num(0) }), bl('f_fisica'), bl('f_pular', { F: num(12) }), bl('f_apagar'), bl('f_setprop', { V: num(0) }), bl('f_prop')]),
       cat('Controle', '120', [bl('f_sempre'), bl('f_tocar'), bl('f_se'), bl('f_repetir', { N: num(3) })]),
       cat('Sensores', '60', [bl('f_tecla'), bl('f_toca'), bl('f_toque')]),

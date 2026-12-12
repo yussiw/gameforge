@@ -1,6 +1,6 @@
-// Forge: linguagem facil em portugues -> JavaScript
+// CatScript: linguagem facil em ingles -> JavaScript
 var Forge = (function () {
-  var CORES = {vermelho:'#e74c3c',azul:'#3498db',verde:'#2ecc71',amarelo:'#f1c40f',laranja:'#e67e22',roxo:'#9b59b6',rosa:'#ff7eb9',branco:'#ffffff',preto:'#000000',cinza:'#95a5a6',marrom:'#8d5524',ciano:'#1abc9c'};
+  var CORES = {red:'#e74c3c',blue:'#3498db',green:'#2ecc71',yellow:'#f1c40f',orange:'#e67e22',purple:'#9b59b6',pink:'#ff7eb9',white:'#ffffff',black:'#000000',gray:'#95a5a6',brown:'#8d5524',cyan:'#1abc9c'};
   function cor(c) { return CORES[c] || c; }
   function ind(l) { return l.match(/^ */)[0].length; }
 
@@ -23,10 +23,10 @@ var Forge = (function () {
     return s.split(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/).map(function (p, i) {
       if (i % 2) return p;
       return p
-        .replace(/\btecla (\w+)/g, 'tecla("$1")')
-        .replace(/\b(\w+) toca (\w+)/g, 'toca($1,$2)')
-        .replace(/\be\b/g, '&&').replace(/\bou\b/g, '||').replace(/\bnao\b/g, '!')
-        .replace(/\bverdadeiro\b/g, 'true').replace(/\bfalso\b/g, 'false');
+        .replace(/\bkey (\w+)/g, 'key("$1")')
+        .replace(/\b(\w+) touches (\w+)/g, 'touches($1,$2)')
+        .replace(/\band\b/g, '&&').replace(/\bor\b/g, '||').replace(/\bnot\b/g, '!')
+        ;
     }).join('');
   }
 
@@ -44,35 +44,42 @@ var Forge = (function () {
       var b = open ? t.slice(0, -1).trim() : t;
       var m, a, js = null, c = '}';
       if (open) {
-        if (b === 'sempre') { js = 'G.sempre(function(){'; c = '});'; }
-        else if (b === 'quando tocar') { js = 'G.aoTocar(function(){'; c = '});'; }
-        else if ((m = b.match(/^se +(.+)$/))) js = 'if (' + expr(m[1]) + ') {';
-        else if (b === 'senao') js = 'else {';
-        else if ((m = b.match(/^senao se +(.+)$/))) js = 'else if (' + expr(m[1]) + ') {';
-        else if ((m = b.match(/^repetir +(.+) +vezes$/))) js = 'for (var _i' + lv.length + '=0;_i' + lv.length + '<(' + expr(m[1]) + ');_i' + lv.length + '++) {';
+        if (b === 'forever') { js = 'G.forever(function(){'; c = '});'; }
+        else if (b === 'when touched') { js = 'G.onTouch(function(){'; c = '});'; }
+        else if ((m = b.match(/^if +(.+)$/))) js = 'if (' + expr(m[1]) + ') {';
+        else if (b === 'else') js = 'else {';
+        else if ((m = b.match(/^else if +(.+)$/))) js = 'else if (' + expr(m[1]) + ') {';
+        else if ((m = b.match(/^repeat +(.+) +times$/))) js = 'for (var _i' + lv.length + '=0;_i' + lv.length + '<(' + expr(m[1]) + ');_i' + lv.length + '++) {';
         else { erros.push('Linha ' + (i + 1) + ': não entendi "' + t + '"'); js = '{'; }
         out.push(js);
         lv.push({ n: n, c: c });
         continue;
       }
       if ((m = t.match(/^js (.+)$/))) js = m[1];
-      else if ((m = t.match(/^variavel (\w+) *= *(.+)$/))) js = 'var ' + m[1] + ' = ' + expr(m[2]) + ';';
-      else if ((m = t.match(/^criar (\w+): *(quadrado|circulo) +(\S+) +(\S+) +em +(.+)$/))) {
+      else if ((m = t.match(/^var (\w+) *= *(.+)$/))) js = 'var ' + m[1] + ' = ' + expr(m[2]) + ';';
+      else if ((m = t.match(/^create (\w+): *(square|circle) +(\S+) +(\S+) +at +(.+)$/))) {
         a = args(m[5]);
-        js = 'var ' + m[1] + ' = G.criar("' + m[2] + '","' + cor(m[3]) + '",' + expr(m[4]) + ',' + expr(a[0]) + ',' + expr(a[1] || '0') + ');';
+        js = 'var ' + m[1] + ' = G.create("' + (m[2] === 'circle' ? 'circulo' : 'quadrado') + '","' + cor(m[3]) + '",' + expr(m[4]) + ',' + expr(a[0]) + ',' + expr(a[1] || '0') + ');';
       }
-      else if ((m = t.match(/^mover (\w+) +(.+)$/))) { a = args(m[2]); js = 'G.mover(' + m[1] + ',' + expr(a[0]) + ',' + expr(a[1] || '0') + ');'; }
-      else if ((m = t.match(/^texto (.+?) +em +([^"']+)$/)) || (m = t.match(/^texto (.+) +em +([^"']+)$/))) { a = args(m[2]); js = 'G.texto(' + expr(m[1]) + ',' + expr(a[0]) + ',' + expr(a[1] || '0') + ');'; }
-      else if ((m = t.match(/^fundo +(.+)$/))) js = 'G.fundo("' + cor(m[1].trim()) + '");';
-      else if ((m = t.match(/^gravidade +(.+)$/))) js = 'G.gravidade(' + expr(m[1]) + ');';
-      else if ((m = t.match(/^tela +(.+)$/))) { a = args(m[1]); js = 'G.tela(' + expr(a[0]) + ',' + expr(a[1] || '640') + ');'; }
-      else if ((m = t.match(/^pular (\w+) +(.+)$/))) js = 'G.pular(' + m[1] + ',' + expr(m[2]) + ');';
-      else if ((m = t.match(/^apagar (\w+)$/))) js = 'G.apagar(' + m[1] + ');';
-      else if (t === 'tocar som') js = 'G.som();';
-      else if (t === 'fim de jogo' || t === 'fim') js = 'G.fim();';
-      else if ((m = t.match(/^controles (sim|nao)$/))) js = 'G.controles(' + (m[1] === 'sim') + ');';
-      else if ((m = t.match(/^(\w+) tem fisica$/))) js = m[1] + '.fisica = true;';
-      else if ((m = t.match(/^(\w+) e solido$/))) js = m[1] + '.solido = true;';
+      else if ((m = t.match(/^move (\w+) +(.+)$/))) { a = args(m[2]); js = 'G.move(' + m[1] + ',' + expr(a[0]) + ',' + expr(a[1] || '0') + ');'; }
+      else if ((m = t.match(/^text (.+?) +at +([^"']+)$/)) || (m = t.match(/^text (.+) +at +([^"']+)$/))) { a = args(m[2]); js = 'G.text(' + expr(m[1]) + ',' + expr(a[0]) + ',' + expr(a[1] || '0') + ');'; }
+      else if ((m = t.match(/^background +(.+)$/))) js = 'G.background("' + cor(m[1].trim()) + '");';
+      else if ((m = t.match(/^gravity +(.+)$/))) js = 'G.gravity(' + expr(m[1]) + ');';
+      else if ((m = t.match(/^screen +(.+)$/))) { a = args(m[1]); js = 'G.screen(' + expr(a[0]) + ',' + expr(a[1] || '640') + ');'; }
+      else if ((m = t.match(/^jump (\w+) +(.+)$/))) js = 'G.jump(' + m[1] + ',' + expr(m[2]) + ');';
+      else if ((m = t.match(/^delete (\w+)$/))) js = 'G.remove(' + m[1] + ');';
+      else if ((m = t.match(/^play sound (\w+)$/))) js = 'G.sound("' + m[1] + '");';
+      else if ((m = t.match(/^go to scene (\w+)$/))) js = 'G.goto("' + m[1] + '");';
+      else if ((m = t.match(/^camera follows (\w+)$/))) js = 'G.follow(' + m[1] + ');';
+      else if ((m = t.match(/^camera +(.+)$/))) { a = args(m[1]); js = 'G.camera(' + expr(a[0]) + ',' + expr(a[1] || '0') + ');'; }
+      else if ((m = t.match(/^image (\w+) +(\w+)$/))) js = 'G.image(' + m[1] + ',"' + m[2] + '");';
+      else if ((m = t.match(/^animate (\w+) +(.+) +at +(\d+)$/))) js = 'G.animate(' + m[1] + ',' + JSON.stringify(args(m[2])) + ',' + m[3] + ');';
+      else if ((m = t.match(/^global (\w+) *= *(.+)$/))) js = 'if (window.' + m[1] + ' === undefined) window.' + m[1] + ' = ' + expr(m[2]) + ';';
+      else if (t === 'play sound') js = 'G.sound();';
+      else if (t === 'game over') js = 'G.over();';
+      else if ((m = t.match(/^buttons (yes|no)$/))) js = 'G.buttons(' + (m[1] === 'yes') + ');';
+      else if ((m = t.match(/^(\w+) has physics$/))) js = m[1] + '.fisica = true;';
+      else if ((m = t.match(/^(\w+) is solid$/))) js = m[1] + '.solido = true;';
       else if (/^[\w.\[\]]+ *([+\-*\/]?=[^=]|\+\+|--)/.test(t) || /^[\w.]+\(/.test(t)) js = expr(t) + ';';
       else { erros.push('Linha ' + (i + 1) + ': não entendi "' + t + '"'); continue; }
       out.push(js);

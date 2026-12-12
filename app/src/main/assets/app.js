@@ -3,64 +3,71 @@
   var KEY = 'gameforge_v1';
   var ultimo = 'blocos', ws, saveT;
 
-  var EXEMPLO = [
-    '// Pegue as moedas!', 'fundo preto', 'variavel pontos = 0', '',
-    'criar jogador: quadrado azul 40 em 160, 560',
-    'criar moeda: circulo amarelo 26 em 100, 0', '',
-    'sempre:', '  se tecla esquerda:', '    mover jogador -6, 0',
-    '  se tecla direita:', '    mover jogador 6, 0',
-    '  mover moeda 0, 4',
-    '  se jogador toca moeda:', '    pontos = pontos + 1', '    moeda.y = 0',
-    '    moeda.x = sortear(0, 330)', '    tocar som',
-    '  se moeda.y > altura:', '    fim de jogo',
-    '  texto "Pontos: " + pontos em 10, 30', ''
-  ].join('\n');
-
-  var SNIPS = [
-    ['␣␣', '  '], ['criar', 'criar jogador: quadrado azul 40 em 160, 300\n'], ['sempre', 'sempre:\n  '],
-    ['se', 'se tecla esquerda:\n  '], ['mover', 'mover jogador 5, 0\n'], ['toca', 'se jogador toca moeda:\n  '],
-    ['texto', 'texto "Oi" em 10, 30\n'], ['variavel', 'variavel pontos = 0\n'], [':', ':'], [',', ', '], ['"', '"']
-  ];
+  var EXEMPLO = 'background black\nvar score = 0\ncreate player: square blue 40 at 160, 560\ncreate coin: circle yellow 26 at 100, 0\n\nforever:\n  if key left:\n    move player -6, 0\n  if key right:\n    move player 6, 0\n  if touch.down:\n    player.x = touch.x - 20\n  move coin 0, 4\n  if player touches coin:\n    score = score + 1\n    coin.y = 0\n    coin.x = random(0, 330)\n    play sound\n  if coin.y > height:\n    game over\n  text "Score: " + score at 10, 30\n';
+  var SNIPS = [['␣␣','  '],['create','create player: square blue 40 at 160, 300\n'],['forever','forever:\n  '],['if','if key left:\n  '],['move','move player 5, 0\n'],['touches','if player touches coin:\n  '],['text','text "Hi" at 10, 30\n'],['var','var score = 0\n'],[':',':'],[',',', '],['"','"']];
+  var P = Projects;
 
   function mostrar(t) {
-    ['blocos', 'codigo', 'jogo'].forEach(function (n) {
+    ['cena', 'blocos', 'codigo', 'jogo'].forEach(function (n) {
       $('v-' + n).classList.toggle('on', n === t);
     });
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
     if (t === 'blocos' || t === 'codigo') ultimo = t;
     if (t === 'blocos') setTimeout(function () { Blockly.svgResize(ws); }, 30);
+    if (t === 'cena') Editor.draw();
     salvarLogo();
   }
 
   function salvar() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ blocos: Blockly.serialization.workspaces.save(ws), codigo: $('codigo').value, ultimo: ultimo }));
-    } catch (e) {}
+    var s = Editor.target();
+    s.blocos = Blockly.serialization.workspaces.save(ws); s.codigo = $('codigo').value; s.ultimo = ultimo;
+    P.save();
+  }
+  function abrir() {
+    var s = Editor.target();
+    ws.clear();
+    try { Blockly.serialization.workspaces.load(s.blocos || ForgeBlocks.exemplo, ws); } catch (e) { erro('Não consegui abrir os blocos.'); }
+    $('codigo').value = typeof s.codigo === 'string' ? s.codigo : EXEMPLO;
+    ultimo = s.ultimo || 'blocos'; $('jogo').srcdoc = ''; erro(''); Editor.reset(); mostrar(ultimo);
+  }
+  function codigoAtual() {
+    salvar();
+    var p = P.current(), erros = [];
+    function build(s, where) {
+      var src = s.codigo || '';
+      if (s.ultimo !== 'codigo') {
+        var w = new Blockly.Workspace();
+        Blockly.serialization.workspaces.load(s.blocos || ForgeBlocks.exemplo, w);
+        src = ForgeBlocks.gen.workspaceToCode(w); w.dispose();
+      }
+      var r = Forge.compile(src);
+      if (!r.erros.length) try { new Function(r.js); } catch (e) { r.erros.push('Erro de escrita: ' + e.message); }
+      r.erros.forEach(function (m) { erros.push(where + ': ' + m); });
+      return r.js;
+    }
+    var scenes = p.scenes.map(function (s) {
+      var js = build(s, 'Cena ' + s.name);
+      var objs = s.objs.map(function (o) {
+        if (o.codigo || (o.blocos && o.blocos.blocks && (o.blocos.blocks.blocks || []).length)) {
+          var own = build({ codigo: o.codigo, ultimo: o.ultimo, blocos: o.blocos || { blocks: { languageVersion: 0, blocks: [] } } }, 'Objeto ' + o.name);
+          js += '\nG.owner=G.obj("' + o.name + '");(function(self){\n' + own + '\n})(G.owner);G.owner=null;';
+        }
+        return { name: o.name, shape: o.shape, color: o.color, x: o.x, y: o.y, w: o.w, h: o.h, img: o.img, solid: o.solid, physics: o.physics };
+      });
+      return { name: s.name, objs: objs, js: js };
+    });
+    var assets = {};
+    p.assets.forEach(function (x) { assets[x.name] = x; });
+    return { erros: erros, scenes: scenes, assets: assets };
   }
   function salvarLogo() { clearTimeout(saveT); saveT = setTimeout(salvar, 400); }
 
   function erro(msg) { var e = $('err'); e.textContent = msg || ''; e.classList.toggle('on', !!msg); }
 
-  var ENGINE = '(' + __engine.toString() + ')();';
-  function pagina(js) {
-    return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">' +
-      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}' +
-      '#c{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}' +
-      '#ctl{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:space-between;padding:0 10px;pointer-events:none}' +
-      '#ctl div{display:flex;gap:8px}#ctl b{pointer-events:auto;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font:22px sans-serif;display:flex;align-items:center;justify-content:center}</style></head><body>' +
-      '<canvas id="c" width="360" height="640"></canvas>' +
-      '<div id="ctl"><div><b data-k="esquerda">◀</b><b data-k="direita">▶</b></div><div><b data-k="cima">▲</b><b data-k="baixo">▼</b><b data-k="espaco">●</b></div></div>' +
-      '<script>' + ENGINE + '<\/script><script>' + js.replace(/<\/script/gi, '<\\/script') + '<\/script><script>G.start()<\/script></body></html>';
-  }
-
   function rodar() {
-    var src = ultimo === 'blocos' ? ForgeBlocks.gen.workspaceToCode(ws) : $('codigo').value;
-    var r = Forge.compile(src);
-    mostrar('jogo');
-    if (r.erros.length) { erro(r.erros.join('\n')); $('jogo').srcdoc = ''; return; }
-    try { new Function(r.js); } catch (e) { erro('Erro de escrita: ' + e.message); $('jogo').srcdoc = ''; return; }
-    erro('');
-    $('jogo').srcdoc = pagina(r.js);
+    var r = codigoAtual();
+    mostrar('jogo'); erro(r.erros.join('\n'));
+    $('jogo').srcdoc = r.erros.length ? '' : gamePage(r, P.current().cfg);
   }
 
   window.addEventListener('message', function (e) {
@@ -76,12 +83,6 @@
       move: { scrollbars: true, drag: true, wheel: false }, trashcan: true
     });
     ws.addChangeListener(function (e) { if (!e.isUiEvent) salvarLogo(); });
-
-    var salvo = null;
-    try { salvo = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    try { Blockly.serialization.workspaces.load(salvo && salvo.blocos ? salvo.blocos : ForgeBlocks.exemplo, ws); } catch (e) { Blockly.serialization.workspaces.load(ForgeBlocks.exemplo, ws); }
-    $('codigo').value = salvo && salvo.codigo ? salvo.codigo : EXEMPLO;
-    if (salvo && salvo.ultimo) ultimo = salvo.ultimo;
 
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
       b.addEventListener('click', function () { mostrar(b.getAttribute('data-t')); });
@@ -105,7 +106,10 @@
       });
       sn.appendChild(b);
     });
-    mostrar(ultimo);
+    $('menu').addEventListener('click', function () { salvar(); P.menu(abrir); });
+    $('compilar').addEventListener('click', function () { salvar(); P.compile(codigoAtual()); });
+    Editor.init({ save: salvar, open: abrir });
+    abrir();
   }
   iniciar();
 })();

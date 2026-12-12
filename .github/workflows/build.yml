@@ -14,7 +14,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - run: gradle assembleDebug
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache: false
+      - run: cd winplayer && GOOS=windows GOARCH=amd64 go build -ldflags "-H=windowsgui -s -w" -o ../app/src/main/assets/player.exe main.go
+      - run: gradle :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: GameForge-apk

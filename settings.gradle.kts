@@ -6,3 +6,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "GameForge"
 include(":app")
+include(":player")

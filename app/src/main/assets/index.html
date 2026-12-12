@@ -23,13 +23,23 @@ body{display:flex;flex-direction:column;height:100dvh}
 #err{display:none;padding:8px 10px;background:#7a1f1f;color:#fff;font-size:13px;white-space:pre-wrap}
 #err.on{display:block}
 #jogo{flex:1;width:100%;border:0;background:#000;min-height:0}
+#menu,#compilar{border:0;border-radius:8px;background:#2a2e3b;color:#fff;padding:0 10px}#compilar{background:#e67e22}
+#modal{display:none;position:fixed;inset:0;z-index:100;overflow:auto;background:#12141a;padding:16px}#modal.on{display:block}
+#modal label{display:block;margin:10px 0}#modal input:not([type=checkbox]),#modal select{display:block;width:100%;padding:10px;background:#2a2e3b;color:#fff;border:0;border-radius:8px}
+#modal button{margin:4px;padding:11px 14px;border:0;border-radius:8px;background:#2a2e3b;color:#fff}
+.tab{font-size:13px;padding:10px 0}#top{gap:4px}#ebar{display:flex;flex-wrap:wrap;gap:4px;padding:6px}#ebar>*,#insp>*{padding:8px;border:0;border-radius:8px;background:#2a2e3b;color:#fff}#insp{display:flex;flex-wrap:wrap;gap:4px;padding:6px;max-height:35%;overflow:auto}#insp input:not([type=checkbox]){width:64px;background:#12141a;color:#fff;border:0}
 </style></head><body>
 <div id="top">
+  <button id="menu">☰</button>
+  <button class="tab" data-t="cena">Cena</button>
   <button class="tab on" data-t="blocos">Blocos</button>
   <button class="tab" data-t="codigo">Código</button>
   <button class="tab" data-t="jogo">Jogo</button>
   <button id="rodar">▶</button>
+  <button id="compilar">Compilar</button>
 </div>
+<div id="alvo" style="padding:4px 8px;font-size:13px;background:#181b23"></div>
+<div id="v-cena" class="view"><div id="ebar"></div><canvas id="ecv" style="flex:1;min-height:0;width:100%;touch-action:none"></canvas><div id="insp"></div></div>
 <div id="v-blocos" class="view on"><div id="bw"></div></div>
 <div id="v-codigo" class="view">
   <div id="cbar">
@@ -37,19 +47,17 @@ body{display:flex;flex-direction:column;height:100dvh}
     <button id="ajuda">? Ajuda</button>
   </div>
   <div id="ajudaBox">
-    <p><b>Como escrever:</b> uma coisa por linha. Linhas que terminam com <code>:</code> abrem um bloco, e o que está dentro fica 2 espaços para a direita.</p>
-    <p><code>fundo azul</code> · <code>tela 360, 640</code> · <code>gravidade 0.6</code></p>
-    <p><code>criar jogador: quadrado azul 40 em 160, 500</code> (ou <code>circulo</code>)</p>
-    <p><code>variavel pontos = 0</code> · <code>pontos = pontos + 1</code></p>
-    <p><code>sempre:</code> roda o tempo todo · <code>quando tocar:</code> roda ao tocar na tela</p>
-    <p><code>se tecla esquerda:</code> (esquerda, direita, cima, baixo, espaco) · <code>senao:</code> · <code>repetir 5 vezes:</code></p>
-    <p><code>se jogador toca moeda:</code> · <code>toque.x</code> <code>toque.y</code> <code>toque.ativo</code></p>
-    <p><code>mover jogador 5, 0</code> · <code>jogador.x = 100</code> · <code>apagar moeda</code></p>
-    <p><code>jogador tem fisica</code> · <code>chao e solido</code> · <code>pular jogador 12</code></p>
-    <p><code>texto "Pontos: " + pontos em 10, 30</code> · <code>tocar som</code> · <code>fim de jogo</code></p>
-    <p><code>e</code> <code>ou</code> <code>nao</code> · <code>sortear(1, 10)</code> · <code>largura</code> <code>altura</code></p>
-    <p>Sem acentos nos nomes. Comentário: <code>// texto</code>. Precisa de JavaScript puro? Use <code>js:</code> e escreva abaixo.</p>
-  </div>
+<p><b>CatScript</b>: uma coisa por linha. <code>:</code> abre um bloco (2 espaços para dentro).</p>
+<p><code>background blue</code> · <code>screen 360, 640</code> · <code>gravity 0.6</code> · <code>buttons no</code></p>
+<p><code>create player: square blue 40 at 160, 500</code> (ou <code>circle</code>)</p>
+<p><code>var score = 0</code> · <code>forever:</code> · <code>when touched:</code> · <code>repeat 5 times:</code></p>
+<p><code>if key left:</code> · <code>else:</code> · <code>if player touches coin:</code></p>
+<p><code>move player 5, 0</code> · <code>delete coin</code> · <code>player has physics</code> · <code>floor is solid</code> · <code>jump player 12</code></p>
+<p><code>text "Score: " + score at 10, 30</code> · <code>play sound</code> · <code>game over</code></p>
+<p><code>go to scene fase2</code> · <code>global score = 0</code> · <code>camera follows player</code></p>
+<p><code>image player hero</code> · <code>animate player walk1, walk2 at 8</code> · <code>play sound jump</code></p>
+<p><code>touch.x touch.y touch.down</code> · <code>and or not</code> · <code>random(1, 10)</code> · <code>width height</code></p>
+</div>
   <textarea id="codigo" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
   <div id="snip"></div>
 </div>
@@ -59,5 +67,8 @@ body{display:flex;flex-direction:column;height:100dvh}
 <script src="forge.js"></script>
 <script src="engine.js"></script>
 <script src="blocks.js"></script>
+<div id="modal"></div>
+<script src="project.js"></script>
+<script src="editor.js"></script>
 <script src="app.js"></script>
 </body></html>
